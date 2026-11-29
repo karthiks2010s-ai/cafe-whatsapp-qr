@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Customer Simulator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #0b141a;
+      color: #e9edef;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+      justify-content: center;
+      max-width: 440px;
+      width: 100%;
+    }
+    select, input, button {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #2a3942;
+      background: #202c33;
+      color: #e9edef;
+      font-size: 0.85rem;
+    }
+    .btn-scan { background: #00a884; color: #052e16; font-weight: 700; border: none; cursor: pointer; }
+    .phone {
+      width: 100%;
+      max-width: 420px;
+      height: 76vh;
+      min-height: 520px;
+      background: #0b141a;
+      border: 2px solid #2a3942;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .wa-header {
+      background: #202c33;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #2a3942;
+    }
+    .wa-header strong { display: block; font-size: 0.98rem; }
+    .wa-header span { font-size: 0.75rem; color: #8696a0; }
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #0b141a;
+    }
+    .bubble {
+      max-width: 85%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+    .inbound { align-self: flex-end; background: #005c4b; }
+    .outbound { align-self: flex-start; background: #202c33; }
+    .wa-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .wa-btn {
+      width: 100%;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #2a3942;
+      background: #182229;
+      color: #53bdeb;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .wa-btn:hover { background: #2a3942; }
+    .composer {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      background: #202c33;
+    }
+    .composer input { flex: 1; }
+    .sheet {
+      position: absolute;
+      inset: auto 0 0 0;
+      max-height: 80%;
+      background: #111b21;
+      border-top: 2px solid #00a884;
+      border-radius: 16px 16px 0 0;
+      padding: 16px 16px 76px;
+      overflow-y: auto;
+      display: none;
+      z-index: 10;
+    }
+    .sheet.open { display: block; }
+    .sheet-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .cat-title {
+      font-size: 0.78rem;
+      color: #00a884;
+      text-transform: uppercase;
+      margin: 12px 0 6px;
+      font-weight: 700;
+    }
+    .menu-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #202c33;
+      margin-bottom: 6px;
+    }
+    .menu-item small { color: #8696a0; display: block; }
+    .qty-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 6px;
+      border: 1px solid #2a3942;
+      background: #111b21;
+      color: #00a884;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .qty-val {
+      min-width: 18px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .sheet-footer {
+      position: sticky;
+      bottom: -76px;
+      margin: 12px -16px -76px;
+      padding: 12px 16px;
+      background: #202c33;
+      border-top: 1px solid #2a3942;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <select id="tableSelect">
+      <option>Table 1</option>
+      <option>Table 2</option>
+      <option selected>Table 3</option>
+      <option>Table 4</option>
+      <option>Table 5</option>
+      <option>Table 6</option>
+      <option>Takeaway</option>
+    </select>
+    <input id="phoneInput" value="919999900001" placeholder="Customer Phone" style="width: 130px" />
+    <button class="btn-scan" onclick="simulateScan()">Scan QR</button>
+    <a href="/" style="color:#53bdeb; font-size:0.8rem;">Dashboard →</a>
+  </div>
+
+  <div class="phone">
+    <div class="wa-header">
+      <div>
+        <strong id="cafeHeader">Neighborhood Brew Cafe</strong>
+        <span>WhatsApp Business • Mini Cafe Page</span>
+      </div>
+    </div>
+
+    <div id="chatArea" class="chat-area"></div>
+
+    <div class="composer">
+      <input id="textInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendText()" />
+      <button class="btn-scan" onclick="sendText()">Send</button>
+    </div>
+
+    <div id="listSheet" class="sheet">
+      <div class="sheet-header">
+        <strong>Cafe Menu (Pick Multiple Items)</strong>
+        <button onclick="closeSheet()">Close</button>
+      </div>
+      <div id="sheetBody"></div>
+      <div class="sheet-footer">
+        <span id="sheetCount" style="font-size:0.85rem;color:#8696a0;">0 items selected</span>
+        <button id="submitBatchBtn" class="btn-scan" onclick="submitBatch()">Add to Cart</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    if (params.get('table')) {
+      document.getElementById('tableSelect').value = params.get('table');
+    }
+
+    let currentListPayload = null;
+    let selectedQty = {};
+
+    function getPhone() {
+      return document.getElementById('phoneInput').value.trim() || '919999900001';
+    }
+
+    function formatWhatsAppText(txt) {
+      return (txt || '').replace(/\*(.*?)\*/g, '<strong>$1</strong>');
+    }
+
+    async function loadMessages() {
+      const res = await fetch(`/api/simulator/messages?phone=${encodeURIComponent(getPhone())}`);
+      const data = await res.json();
+      renderMessages(data.messages);
+    }
+
+    async function sendAction(payload) {
+      const res = await fetch('/api/simulator/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: getPhone(), ...payload })
+      });
+      const data = await res.json();
+      renderMessages(data.messages);
+    }
+
+    function simulateScan() {
+      const table = document.getElementById('tableSelect').value;
+      const text = table === 'Takeaway' ? 'Hi, I want a Takeaway order' : `Hi, I'm at ${table}`;
+      sendAction({ text });
+    }
+
+    function sendText() {
+      const input = document.getElementById('textInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      sendAction({ text });
+    }
+
+    function openSheet(sections) {
+      currentListPayload = sections;
+      selectedQty = {};
+      const body = document.getElementById('sheetBody');
+      body.innerHTML = sections.map((sec) => `
+        <div class="cat-title">${sec.title}</div>
+        ${sec.rows.map((r) => {
+          const itemId = r.id.replace('add_', '');
+          return `
+            <div class="menu-item">
+              <div>
+                <strong>${r.title}</strong>
+                <small>${r.description}</small>
+              </div>
+              <div class="qty-box">
+                <button class="qty-btn" onclick="changeQty('${itemId}', -1)">-</button>
+                <span class="qty-val" id="qty_${itemId}">0</span>
+                <button class="qty-btn" onclick="changeQty('${itemId}', 1)">+</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `).join('');
+      updateBatchSummary();
+      document.getElementById('listSheet').classList.add('open');
+    }
+
+    function changeQty(itemId, delta) {
+      const next = Math.max(0, (selectedQty[itemId] || 0) + delta);
+      if (next === 0) delete selectedQty[itemId];
+      else selectedQty[itemId] = next;
+      const el = document.getElementById(`qty_${itemId}`);
+      if (el) el.textContent = String(next);
+      updateBatchSummary();
+    }
+
+    function updateBatchSummary() {
+      const totalItems = Object.values(selectedQty).reduce((sum, q) => sum + q, 0);
+      document.getElementById('sheetCount').textContent =
+        totalItems === 1 ? '1 item selected' : `${totalItems} items selected`;
+    }
+
+    function closeSheet() {
+      document.getElementById('listSheet').classList.remove('open');
+    }
+
+    function submitBatch() {
+      const items = Object.entries(selectedQty).map(([itemId, qty]) => ({ itemId, qty }));
+      if (items.length === 0) return;
+      closeSheet();
+      const summaryLabel = items.map((i) => `${i.qty}x ${i.itemId}`).join(', ');
+      sendAction({ interactiveId: 'add_batch', items, text: `Added ${items.length} item(s)` });
+    }
+
+    function renderMessages(messages) {
+      const area = document.getElementById('chatArea');
+      if (!messages.length) {
+        area.innerHTML = `<div style="text-align:center;color:#8696a0;margin-top:40px;font-size:0.85rem;">Click <strong>Scan QR</strong> above to simulate scanning a table QR code.</div>`;
+        return;
+      }
+
+      area.innerHTML = messages.map((m, idx) => {
+        if (m.direction === 'inbound') {
+          return `<div class="bubble inbound">${formatWhatsAppText(m.payload.text || m.payload.interactiveId)}</div>`;
+        }
+
+        const p = m.payload;
+        if (p.type === 'text') {
+          return `<div class="bubble outbound">${formatWhatsAppText(p.text.body)}</div>`;
+        }
+        if (p.type === 'interactive' && p.interactive.type === 'button') {
+          const btns = p.interactive.action.buttons
+            .map((b) => `<button class="wa-btn" onclick="sendAction({ interactiveId: '${b.reply.id}', text: '${b.reply.title.replace(/'/g, "\\'")}' })">${b.reply.title}</button>`)
+            .join('');
+          return `
+            <div class="bubble outbound">
+              <div>${formatWhatsAppText(p.interactive.body.text)}</div>
+              <div class="wa-buttons">${btns}</div>
+            </div>
+          `;
+        }
+        if (p.type === 'interactive' && p.interactive.type === 'list') {
+          window[`__sections_${idx}`] = p.interactive.action.sections;
+          return `
+            <div class="bubble outbound">
+              <div>${formatWhatsAppText(p.interactive.body.text)}</div>
+              <div class="wa-buttons">
+                <button class="wa-btn" onclick="openSheet(window.__sections_${idx})">☰ ${p.interactive.action.button}</button>
+              </div>
+            </div>
+          `;
+        }
+        return '';
+      }).join('');
+
+      area.scrollTop = area.scrollHeight;
+    }
+
+    const events = new EventSource('/api/events');
+    events.addEventListener('chat_message', (e) => {
+      const data = JSON.parse(e.data);
+      if (data.phone === getPhone()) {
+        loadMessages();
+      }
+    });
+
+    if (params.get('table')) {
+      simulateScan();
+    } else {
+      loadMessages();
+    }
+  </script>
+</body>
+</html>
