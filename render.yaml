@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: cafe-whatsapp-qr
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: CAFE_NAME
+        value: Neighborhood Brew Cafe
+      - key: CAFE_WHATSAPP_NUMBER
+        sync: false
+      - key: OWNER_WHATSAPP_NUMBER
+        sync: false
+      - key: UPI_ID
+        value: cafe@upi
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        value: cafe_qr_verify_123
